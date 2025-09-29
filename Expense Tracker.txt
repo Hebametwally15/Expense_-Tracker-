@@ -1,0 +1,81 @@
+ FINAL PROJECT
+#include <iostream>
+#include <sqlite3.h>
+#include <string>
+#include <ctime>
+using namespace std;
+static int callback(void* NotUsed, int argc, char** argv, char** azColName) {
+for (int i = 0; i < argc; i++) {
+cout << azColName[i] << ": " << (argv[i] ? argv[i] : "NULL") << " | ";
+}
+cout << endl;
+return 0;
+}
+string getDate() {
+time_t now = time(0);
+tm* ltm = localtime(&now);
+char date[11];
+sprintf(date, "%04d-%02d-%02d", 1900 + ltm->tm_year, 1 + ltm->tm_mon, ltm->tm_mday);
+return string(date);
+}
+int main() {
+sqlite3* DB;
+char* errorMessage;
+int exit = sqlite3_open("expenses.db", &DB);
+if (exit) {
+cerr << "Error opening DB: " << sqlite3_errmsg(DB) << endl;
+return -1;
+}
+string sql = "CREATE TABLE IF NOT EXISTS expenses("
+"ID INTEGER PRIMARY KEY AUTOINCREMENT, "
+"Amount REAL NOT NULL, "
+"Category TEXT NOT NULL, "
+"Date TEXT NOT NULL);";
+exit = sqlite3_exec(DB, sql.c_str(), NULL, 0, &errorMessage);
+if (exit != SQLITE_OK) {
+cerr << "Error creating table: " << errorMessage << endl;
+sqlite3_free(errorMessage);
+}
+int choice;
+do {
+cout << "\n--- Expense Tracker ---\n";
+cout << "1. Add Expense\n";
+cout << "2. View All Expenses\n";
+cout << "3. Report by Category\n";
+cout << "4. Exit\n";
+cout << "Choice: ";
+cin >> choice;
+if (choice == 1) {
+double amount;
+string category;
+cout << "Enter amount: ";
+cin >> amount;
+cout << "Enter category: ";
+cin >> category;
+string date = getDate();
+string insertSQL = "INSERT INTO expenses (Amount, Category, Date) VALUES (" +
+to_string(amount) + ", '" + category + "', '" + date + "');";
+exit = sqlite3_exec(DB, insertSQL.c_str(), NULL, 0, &errorMessage);
+if (exit != SQLITE_OK) {
+cerr << "Error inserting: " << errorMessage << endl;
+sqlite3_free(errorMessage);
+} else {
+cout << "Added " << amount << " in " << category << " on " << date << endl;
+}
+} else if (choice == 2) {
+cout << "\nAll Expenses:\n";
+string selectSQL = "SELECT * FROM expenses;";
+sqlite3_exec(DB, selectSQL.c_str(), callback, NULL, NULL);
+} else if (choice == 3) {
+cout << "\nReport by Category:\n";
+string reportSQL = "SELECT Category, SUM(Amount) as Total FROM expenses GROUP BY
+Category;";
+sqlite3_exec(DB, reportSQL.c_str(), callback, NULL, NULL);
+}
+} while (choice != 4);
+sqlite3_close(DB);
+cout << "Goodbye" << endl;
+return 0;
+}
+ NAME: HEBA METWALLY MOHAMED IBRAHIM
+ ROUND: TANTA 3
